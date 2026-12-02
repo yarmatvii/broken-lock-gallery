@@ -1,0 +1,36 @@
+name: Publish tattoo gallery
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - name: Assemble and verify gallery
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download gallery-v1 --repo "$GITHUB_REPOSITORY" --pattern 'gallery-zip-part-*.bin'
+          cat gallery-zip-part-*.bin > /tmp/gallery.zip
+          echo 'bfb431b2b0f697e8f8b7ded9871b42c8e920180029ed396f03ea4e2dd2157745  /tmp/gallery.zip' | sha256sum --check
+          unzip -q /tmp/gallery.zip -d dist
+          test -f dist/index.html
+          test "$(find dist/previews -type f | wc -l)" -eq 750
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - uses: actions/deploy-pages@v4
+        id: deployment

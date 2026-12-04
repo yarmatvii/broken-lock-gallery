@@ -25,15 +25,19 @@ jobs:
           set -euo pipefail
           gh release download gallery-v1 --repo "$GITHUB_REPOSITORY" --pattern 'gallery-zip-part-*.bin'
           gh release download grading-v2 --repo "$GITHUB_REPOSITORY" --pattern 'gallery-grading-v2.zip'
+          gh release download swipe-v3 --repo "$GITHUB_REPOSITORY" --pattern 'gallery-swipe-v3.zip'
           cat gallery-zip-part-*.bin > /tmp/gallery.zip
           echo 'bfb431b2b0f697e8f8b7ded9871b42c8e920180029ed396f03ea4e2dd2157745  /tmp/gallery.zip' | sha256sum --check
           echo 'eac8db64a949d9c29dc90a5fb62e9c185c3bf250e36d51a5588cd206f547d402  gallery-grading-v2.zip' | sha256sum --check
+          echo 'be8580626c3c6d2080c2c8c3d7813d25066aa301c82830072395899510a92267  gallery-swipe-v3.zip' | sha256sum --check
           unzip -q /tmp/gallery.zip -d dist
           unzip -oq gallery-grading-v2.zip -d dist
+          unzip -oq gallery-swipe-v3.zip -d dist
           node -e "const fs=require('fs');const c=JSON.parse(fs.readFileSync('dist/catalog.json'));if(c.length!==817)throw Error('Incomplete catalog');for(const i of c)for(const k of ['img','src'])fs.accessSync('dist/'+i[k]);"
           node --check dist/app.js
           node --check dist/model.js
           node --check dist/sw.js
+          node --check dist/swipe.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
